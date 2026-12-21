@@ -1,0 +1,1491 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Transcriptor de crónicas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#edf0f3; --surface:#ffffff; --surface2:#f4f7f9; --ink:#13202c; --muted:#5b6b78;
+    --line:#d7dfe6; --accent:#d92323; --accent-ink:#ffffff; --teal:#0b7285; --teal-soft:#e2f1f4;
+    --amber:#b7791f; --amber-soft:#fdf3dd; --ok:#1c7c43; --shadow:0 10px 30px rgba(19,32,44,.08);
+    --wave:#9fb4c4; --wave-on:#d92323;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c131a; --surface:#15202b; --surface2:#1a2836; --ink:#e9eff5; --muted:#9db0c0;
+      --line:#2a3b4c; --accent:#f0433a; --teal:#39b8cc; --teal-soft:#12333c;
+      --amber:#e8b34b; --amber-soft:#3a2f14; --ok:#4cc38a; --shadow:0 10px 30px rgba(0,0,0,.35);
+      --wave:#476176; --wave-on:#f0433a;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+  button,select,input{font:inherit;color:inherit}
+  button{min-height:42px;cursor:pointer}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+  .intro{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin:6px 0 18px}
+  .intro h1{font-size:clamp(24px,4.6vw,36px);line-height:1.08;margin:0 0 8px;font-weight:800;letter-spacing:-.02em;max-width:560px}
+  .intro h1 .rojo{color:var(--accent)}
+  .intro p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.5;max-width:560px}
+  .motor{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  .pill{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);
+    border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;box-shadow:var(--shadow)}
+  .pill .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);flex:none}
+  .pill.listo .dot{background:var(--ok)}
+  .pill.cargando .dot{background:var(--teal);animation:pulso 1s infinite alternate}
+  @keyframes pulso{from{opacity:.35}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.pill.cargando .dot{animation:none}}
+  .idioma{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);font-weight:600}
+  select{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:42px;font-weight:600}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .card .sub{margin:0 0 16px;color:var(--muted);font-size:14px;line-height:1.5}
+
+  .drop{border:2px dashed var(--line);border-radius:16px;background:var(--surface2);
+    padding:34px 18px;text-align:center;transition:border-color .15s,background .15s}
+  .drop.encima{border-color:var(--accent);background:var(--amber-soft)}
+  .drop .icono{width:54px;height:54px;margin:0 auto 12px;border-radius:16px;background:var(--accent);
+    display:flex;align-items:center;justify-content:center}
+  .drop .icono svg{width:28px;height:28px;stroke:#fff}
+  .drop strong{display:block;font-size:18px;margin-bottom:5px}
+  .drop span{color:var(--muted);font-size:14px;line-height:1.5;display:block;max-width:460px;margin:0 auto}
+  .drop .botones{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+  .btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 18px;
+    font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+  .btn:hover{border-color:var(--muted)}
+  .btn.primario{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primario:hover{filter:brightness(1.07)}
+  .btn.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme:dark){.btn.teal{color:#06222a}}
+  .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  .btn svg{width:18px;height:18px;flex:none}
+  .formatos{margin-top:14px;font-size:12.5px;color:var(--muted)}
+  .formatos .mono{font-size:12px}
+
+  .oculto{display:none!important}
+  .archivo{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+  .archivo .nombre{font-weight:800;font-size:16px;word-break:break-word}
+  .archivo .meta{color:var(--muted);font-size:13.5px}
+  .onda{position:relative;border-radius:12px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+  .onda canvas{display:block;width:100%;height:104px;cursor:pointer;touch-action:manipulation}
+  .reproductor{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .play{width:58px;height:58px;border-radius:50%;border:none;background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 18px rgba(217,35,35,.35)}
+  .play svg{width:26px;height:26px;fill:#fff}
+  .salto{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--surface);
+    font-size:12px;font-weight:800;font-family:"IBM Plex Mono",monospace}
+  .tiempo{font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:600;min-width:118px}
+  .tiempo .total{color:var(--muted)}
+  .reproductor .vel{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);font-weight:600}
+
+  .accion-transcribir{margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
+  .fila-accion{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btn-grande{flex:1 1 240px;padding:15px 20px;font-size:17px;border-radius:14px}
+  .progreso{margin-top:14px}
+  .barra{height:10px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+  .barra i{display:block;height:100%;width:0;background:var(--teal);border-radius:999px;transition:width .25s}
+  .estado{margin-top:8px;font-size:14px;color:var(--muted);min-height:20px;line-height:1.45}
+  .estado .parcial{color:var(--ink);font-style:italic}
+  .aviso{background:var(--amber-soft);border:1px solid var(--amber);border-radius:12px;padding:12px 14px;
+    font-size:14px;line-height:1.55;margin-top:14px}
+  .error{background:var(--amber-soft);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;
+    font-size:14px;line-height:1.55;margin-top:14px}
+
+  .dictado-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .rec{width:16px;height:16px;border-radius:50%;background:var(--accent);flex:none;animation:pulso .8s infinite alternate}
+  @media (prefers-reduced-motion:reduce){.rec{animation:none}}
+  .dictado-tiempo{font-family:"IBM Plex Mono",monospace;font-size:22px;font-weight:600}
+  .dictado-parcial{margin:14px 0;min-height:52px;background:var(--surface2);border:1px solid var(--line);
+    border-radius:12px;padding:14px;font-size:16.5px;line-height:1.55}
+  .dictado-parcial .tenue{color:var(--muted);font-style:italic}
+  .eleccion{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  .eleccion p{margin:0;font-weight:700;flex:1 1 100%}
+
+  .stats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+  .stat{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-size:13px;color:var(--muted);font-weight:600}
+  .stat b{color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:15px;margin-right:5px}
+  .tabs{display:flex;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:13px;padding:5px;margin-bottom:16px}
+  .tabs button{flex:1;border:none;background:transparent;border-radius:9px;padding:10px;font-weight:700;font-size:15px;color:var(--muted)}
+  .tabs button.activa{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+  .seguir{margin-left:auto}
+  .toggle{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700;font-size:13.5px;color:var(--muted)}
+  .toggle[aria-pressed="true"]{background:var(--teal-soft);color:var(--teal);border-color:var(--teal)}
+
+  .segmentos{display:flex;flex-direction:column}
+  .segmento{display:flex;gap:12px;padding:11px 10px;border-radius:12px;align-items:flex-start}
+  .segmento + .segmento{border-top:1px solid var(--line)}
+  .segmento.activo{background:var(--teal-soft)}
+  .segmento .marca{flex:none;border:none;background:transparent;color:var(--teal);font-family:"IBM Plex Mono",monospace;
+    font-size:13.5px;font-weight:600;padding:4px 2px;min-height:36px;min-width:58px;text-align:left}
+  .segmento .marca:hover{text-decoration:underline}
+  .segmento .texto{flex:1;font-size:16.5px;line-height:1.6;padding:4px 6px;border-radius:8px;outline:none;min-width:0}
+  .segmento .texto:focus{background:var(--surface2);box-shadow:inset 0 0 0 1px var(--line)}
+  .segmento .duda{flex:none;width:10px;height:10px;border-radius:50%;background:var(--amber);margin-top:12px}
+  .leyenda{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.55}
+  .leyenda .duda{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--amber);margin-right:5px}
+  textarea.texto-corrido{width:100%;min-height:340px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);
+    padding:16px;font-size:16.5px;line-height:1.7;resize:vertical;font-family:inherit}
+  textarea.texto-corrido:focus{outline:2px solid var(--teal);outline-offset:1px}
+
+  .buscar{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 4px}
+  .buscar input{flex:1 1 150px;border:1px solid var(--line);border-radius:11px;background:var(--surface);
+    padding:10px 13px;min-height:44px;font-size:15px;min-width:0}
+  .acciones{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
+  .acciones .btn{flex:1 1 150px}
+  /* ---------- momentos cruciales y envío ---------- */
+  .segmentado{display:flex;gap:4px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:4px;flex-wrap:wrap}
+  .segmentado button{border:none;background:transparent;border-radius:8px;padding:8px 14px;font-weight:700;font-size:14px;color:var(--muted);min-height:38px}
+  .segmentado button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+  .segmento.crucial{background:var(--amber-soft)}
+  .segmento .estrella{flex:none;color:var(--amber);font-size:16px;line-height:1;margin-top:9px}
+  .momentos{display:flex;flex-direction:column;gap:12px}
+  .momento{display:flex;gap:14px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;align-items:flex-start}
+  .momento .num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+  .momento .cuerpo{flex:1;min-width:0}
+  .momento .cab{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+  .momento .cuando{border:1px solid var(--teal);background:var(--teal-soft);color:var(--teal);border-radius:999px;
+    padding:5px 12px;font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;min-height:34px}
+  .momento .cuando:hover{text-decoration:underline}
+  .momento .motivo{background:var(--amber-soft);color:var(--amber);border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:700}
+  .momento .rango{color:var(--muted);font-size:12.5px;font-weight:600}
+  .momento p{margin:0;font-size:16.5px;line-height:1.6}
+  .momento .peso{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--muted);font-size:12px;font-weight:600}
+  .momento .peso .barra-peso{flex:1;max-width:220px;height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+  .momento .peso .barra-peso i{display:block;height:100%;background:var(--amber);border-radius:999px}
+  .enviar{margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
+  .enviar h3{margin:0 0 4px;font-size:15.5px;font-weight:800}
+  .enviar .sub{margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.5}
+  .enviar-fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btn.whatsapp{background:#1faa55;border-color:#1faa55;color:#fff}
+  .btn.whatsapp:hover{filter:brightness(1.06)}
+  .btn.correo{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme:dark){.btn.correo{color:#06222a}}
+  .enviar .acciones{border-top:none;padding-top:0;margin-top:12px}
+  .nota{color:var(--muted);font-size:13.5px;line-height:1.65;padding:2px 4px}
+  .nota b{color:var(--ink)}
+  .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;font-size:14.5px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:calc(100vw - 32px);text-align:center}
+  .toast.visible{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (max-width:620px){
+    .wrap{padding:14px 12px 40px}
+    .card{padding:16px 14px;border-radius:16px}
+    .motor{align-items:flex-start}
+    .tiempo{min-width:0}
+    .reproductor .vel{margin-left:0}
+    .segmento{gap:6px;padding:10px 4px}
+    .segmento .marca{min-width:52px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="intro">
+    <div>
+      <h1>Tu audio, <span class="rojo">transcrito</span> tal cual.</h1>
+      <p>Sube el audio o dicta con el micrófono y obtén la transcripción por segmentos con sus tiempos, lista para corregir. Con el botón de momentos cruciales sabrás qué tramos importan de verdad para tu crónica, y el texto lo puedes enviar por WhatsApp o por correo. El audio no sale de tu dispositivo.</p>
+    </div>
+    <div class="motor">
+      <span class="pill" id="pillMotor"><span class="dot"></span><span id="pillTexto">Motor sin cargar</span></span>
+      <label class="idioma">Idioma
+        <select id="idioma" aria-label="Idioma de la transcripción">
+          <option value="es" selected>Castellano</option>
+          <option value="ca">Valencià / català</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <section class="card" aria-label="Subir audio">
+    <div class="drop" id="drop">
+      <div class="icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+      </div>
+      <strong>Sube tu audio</strong>
+      <span>Arrastra aquí el archivo de audio o elígelo de tu dispositivo. También puedes dictarla en directo con el micrófono.</span>
+      <div class="botones">
+        <button class="btn primario" id="btnElegir" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          Elegir audio
+        </button>
+        <button class="btn" id="btnDictar" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+          Dictar con micrófono
+        </button>
+      </div>
+      <div class="formatos">Formatos: <span class="mono">MP3 · WAV · M4A · OGG · FLAC · WEBM · MP4</span></div>
+      <input type="file" id="fileInput" accept="audio/*,video/mp4,.mp3,.wav,.m4a,.ogg,.oga,.flac,.webm,.mp4,.aac,.opus" class="oculto">
+    </div>
+    <div id="errorBox"></div>
+  </section>
+
+  <section class="card oculto" id="dictadoCard" aria-label="Dictado en directo">
+    <div class="dictado-cab">
+      <span class="rec" aria-hidden="true"></span>
+      <h2 style="margin:0">Dictando…</h2>
+      <span class="dictado-tiempo" id="dictadoTiempo">00:00</span>
+    </div>
+    <div class="dictado-parcial" id="dictadoParcial"><span class="tenue">Habla ahora; el texto irá apareciendo aquí.</span></div>
+    <div class="fila-accion">
+      <button class="btn primario btn-grande" id="btnPararDictado" type="button">Parar y quedarme con el texto</button>
+      <button class="btn" id="btnCancelarDictado" type="button">Cancelar</button>
+    </div>
+    <div id="dictadoEleccion"></div>
+  </section>
+
+  <section class="card oculto" id="playerCard" aria-label="Reproductor y transcripción">
+    <div class="archivo">
+      <span class="nombre" id="nombreArchivo">—</span>
+      <span class="meta" id="metaArchivo"></span>
+    </div>
+    <div class="onda"><canvas id="onda" aria-label="Forma de onda. Toca para saltar a ese punto."></canvas></div>
+    <div class="reproductor">
+      <button class="salto" id="btnAtras" type="button" aria-label="Retroceder 5 segundos">−5s</button>
+      <button class="play" id="btnPlay" type="button" aria-label="Reproducir o pausar">
+        <svg id="iconoPlay" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="salto" id="btnAdelante" type="button" aria-label="Avanzar 5 segundos">+5s</button>
+      <span class="tiempo"><span id="tActual">00:00</span> <span class="total">/ <span id="tTotal">00:00</span></span></span>
+      <label class="vel">Velocidad
+        <select id="velocidad" aria-label="Velocidad de reproducción">
+          <option value="0.75">0,75×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.25">1,25×</option>
+          <option value="1.5">1,5×</option>
+          <option value="2">2×</option>
+        </select>
+      </label>
+    </div>
+    <audio id="audio" preload="metadata"></audio>
+
+    <div class="accion-transcribir">
+      <div class="fila-accion">
+        <button class="btn primario btn-grande" id="btnTranscribir" type="button">Transcribir el audio</button>
+        <button class="btn oculto" id="btnCancelar" type="button">Cancelar</button>
+        <button class="btn" id="btnNuevo" type="button">Nuevo audio</button>
+      </div>
+      <div class="progreso oculto" id="progresoBox">
+        <div class="barra"><i id="barraFill"></i></div>
+        <div class="estado" id="estado"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card oculto" id="resultadosCard" aria-label="Transcripción">
+    <div class="archivo">
+      <h2 style="margin:0">Transcripción</h2>
+      <button class="toggle" id="btnSeguir" type="button" aria-pressed="true">Seguir el audio</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="tabs" role="tablist" aria-label="Vista de la transcripción">
+      <button id="tabSegmentos" class="activa" type="button" role="tab" aria-selected="true">Con tiempos</button>
+      <button id="tabTexto" type="button" role="tab" aria-selected="false">Texto corrido</button>
+    </div>
+
+    <div id="vistaSegmentos">
+      <div class="segmentos" id="segmentos"></div>
+      <p class="leyenda">Toca un tiempo para escuchar desde ahí. El texto de cada segmento se puede corregir directamente. <span class="duda"></span>marca los tramos que el motor ha entendido peor: revísalos primero.</p>
+    </div>
+    <div id="vistaTexto" class="oculto">
+      <textarea class="texto-corrido" id="textoCorrido" aria-label="Texto corrido de la transcripción, editable"></textarea>
+      <p class="leyenda">Puedes editarlo libremente: las descargas en TXT usarán esta versión. <button class="toggle" id="btnRegenerar" type="button">Regenerar desde los segmentos</button></p>
+    </div>
+
+    <div class="buscar">
+      <input id="buscarTexto" type="text" placeholder="Buscar…" aria-label="Texto a buscar">
+      <input id="reemplazarTexto" type="text" placeholder="Reemplazar por…" aria-label="Texto de reemplazo">
+      <button class="btn" id="btnReemplazar" type="button">Reemplazar todo</button>
+    </div>
+
+    <div class="acciones">
+      <button class="btn primario" id="btnMomentos" type="button">★ Momentos cruciales</button>
+      <button class="btn teal" id="btnCopiarTexto" type="button">Copiar texto</button>
+      <button class="btn" id="btnCopiarTiempos" type="button">Copiar con tiempos</button>
+      <button class="btn" id="btnTxt" type="button">Descargar TXT</button>
+      <button class="btn" id="btnSrt" type="button">Descargar SRT</button>
+      <button class="btn" id="btnVtt" type="button">Descargar VTT</button>
+    </div>
+  
+    <div class="enviar">
+      <h3>Enviar el texto</h3>
+      <p class="sub">Elige qué quieres mandar y por dónde. Se abre WhatsApp o tu correo con el texto ya escrito: tú eliges a quién y le das a enviar.</p>
+      <div class="enviar-fila">
+        <div class="segmentado" role="group" aria-label="Qué enviar">
+          <button type="button" data-envio="todo" aria-pressed="true">Momentos + transcripción</button>
+          <button type="button" data-envio="momentos" aria-pressed="false">Solo momentos</button>
+          <button type="button" data-envio="transcripcion" aria-pressed="false">Solo transcripción</button>
+        </div>
+      </div>
+      <div class="acciones">
+        <button class="btn whatsapp" id="btnWhatsApp" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          Enviar por WhatsApp
+        </button>
+        <button class="btn correo" id="btnCorreo" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          Enviar por correo
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card oculto" id="momentosCard" aria-label="Momentos cruciales del audio">
+    <div class="archivo">
+      <h2 style="margin:0">★ Momentos cruciales</h2>
+      <span class="meta">Lo más importante del audio para tu crónica, en orden</span>
+    </div>
+    <p class="sub" id="momentosSub"></p>
+    <div class="momentos" id="momentos"></div>
+    <div class="acciones">
+      <button class="btn teal" id="btnCopiarMomentos" type="button">Copiar los momentos</button>
+      <button class="btn whatsapp" id="btnWhatsAppMomentos" type="button">WhatsApp</button>
+      <button class="btn correo" id="btnCorreoMomentos" type="button">Correo</button>
+      <button class="btn" id="btnMomentosTxt" type="button">Descargar TXT</button>
+    </div>
+    <p class="leyenda">Toca un tiempo para escuchar ese momento. Son frases tal como se dijeron, sin reescribir: se eligen por los temas que se repiten, los datos y cifras que concentran y su peso en el conjunto. En la transcripción quedan marcadas con ★. Si corriges el texto, pulsa de nuevo «Momentos cruciales» para recalcularlos.</p>
+  </section>
+
+  <p class="nota">
+    <b>Cómo funciona:</b> la transcripción se hace con un modelo de reconocimiento de voz en castellano (Vosk) que se descarga una vez —unos 34 MB, mejor con wifi— y trabaja dentro de tu navegador. Tu audio no se sube a ningún servidor.
+    Es un modelo pequeño pensado para ir rápido en el móvil: con voz clara y poco ruido acierta mucho, pero los nombres propios, las cifras y el habla con ruido de calle conviene revisarlos. No pone puntuación fina, así que el texto sale en frases que puedes pulir antes de copiarlo.
+    Los momentos cruciales también se calculan en tu dispositivo, sin enviar el texto a ningún servicio: se puntúa cada tramo por los temas que se repiten en el audio, los datos y cifras que concentra y su posición, y se te señalan los que más pesan para montar la crónica. Al enviar por WhatsApp o correo se abre esa aplicación con el texto ya escrito; nada se manda hasta que tú le das a enviar.
+  </p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var MODELOS = {
+    es: { url:"https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-es-0.3.tar.gz", mb:34, nombre:"castellano" },
+    ca: { url:"https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-ca-0.4.tar.gz", mb:43, nombre:"valencià / català" },
+    en: { url:"https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz", mb:41, nombre:"inglés" }
+  };
+
+  var estado = {
+    archivo:null, audioURL:null, buffer:null, duracion:0, picos:[],
+    segmentos:[], textoEditado:false,
+    modelo:null, modeloIdioma:null, cargandoModelo:null,
+    transcribiendo:false, cancelar:false,
+    dictando:false, dictado:null,
+    momentos:null, momentosSegs:{}, envio:"todo"
+  };
+
+  var audio = $("audio");
+
+  /* ---------- utilidades ---------- */
+  function fmt(s){
+    s = Math.max(0, Math.floor(s||0));
+    var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
+    var mm = (m<10?"0":"")+m, sss = (ss<10?"0":"")+ss;
+    return h>0 ? h+":"+mm+":"+sss : mm+":"+sss;
+  }
+  function fmtSrt(s, sep){
+    s = Math.max(0, s||0);
+    var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = Math.floor(s%60);
+    var ms = Math.round((s - Math.floor(s))*1000);
+    function p(n,l){ n = String(n); while(n.length<l) n = "0"+n; return n; }
+    return p(h,2)+":"+p(m,2)+":"+p(ss,2)+sep+p(ms,3);
+  }
+  function dormir(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("visible"); }, 2600);
+  }
+  function mostrarError(msg){
+    $("errorBox").innerHTML = "";
+    if(!msg) return;
+    var d = document.createElement("div");
+    d.className = "error"; d.textContent = msg;
+    $("errorBox").appendChild(d);
+  }
+  function pulir(texto){
+    texto = (texto||"").replace(/\s+/g," ").trim();
+    if(!texto) return "";
+    texto = texto.charAt(0).toUpperCase() + texto.slice(1);
+    if(!/[.!?…]$/.test(texto)) texto += ".";
+    return texto;
+  }
+  function baseNombre(){
+    if(!estado.archivo) return "transcripcion";
+    return estado.archivo.name.replace(/\.[^.]+$/,"").replace(/[^\wáéíóúñü -]+/gi,"").trim() || "transcripcion";
+  }
+
+  /* ---------- motor Vosk ---------- */
+  function pill(clase, texto){
+    $("pillMotor").className = "pill" + (clase ? " "+clase : "");
+    $("pillTexto").textContent = texto;
+  }
+  function progreso(pct, html){
+    $("progresoBox").classList.remove("oculto");
+    $("barraFill").style.width = Math.max(0, Math.min(100, pct)) + "%";
+    if(html != null) $("estado").innerHTML = html;
+  }
+  function escapar(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  function descargarModelo(info){
+    return fetch(info.url).then(function(resp){
+      if(!resp.ok) throw new Error("descarga");
+      var total = parseInt(resp.headers.get("Content-Length")||"0", 10) || (info.mb*1024*1024);
+      if(!resp.body || !resp.body.getReader) return resp.blob();
+      var reader = resp.body.getReader(), trozos = [], recibido = 0;
+      function leer(){
+        return reader.read().then(function(r){
+          if(r.done) return new Blob(trozos, {type:"application/gzip"});
+          trozos.push(r.value); recibido += r.value.length;
+          var pct = Math.round(recibido/total*100);
+          progreso(pct*0.85, "Descargando el motor de " + info.nombre + " (" + info.mb + " MB, solo esta vez)… " + pct + " %");
+          return leer();
+        });
+      }
+      return leer();
+    });
+  }
+
+  function cargarModelo(){
+    var idioma = $("idioma").value;
+    var info = MODELOS[idioma];
+    if(estado.modelo && estado.modeloIdioma === idioma) return Promise.resolve(estado.modelo);
+    if(estado.cargandoModelo) return estado.cargandoModelo;
+    if(typeof Vosk === "undefined"){
+      return Promise.reject(new Error("No se ha podido cargar el motor de transcripción. Comprueba tu conexión y recarga la página."));
+    }
+    pill("cargando", "Cargando motor…");
+    progreso(2, "Preparando el motor de " + info.nombre + "…");
+    estado.cargandoModelo = descargarModelo(info)
+      .then(function(blob){
+        progreso(88, "Motor descargado. Poniéndolo en marcha…");
+        return Vosk.createModel(URL.createObjectURL(blob), -1);
+      })
+      .catch(function(){
+        /* Si la descarga con progreso falla, que lo intente la propia librería. */
+        progreso(40, "Descargando el motor de " + info.nombre + " (" + info.mb + " MB, solo esta vez)…");
+        return Vosk.createModel(info.url, -1);
+      })
+      .then(function(modelo){
+        if(estado.modelo && estado.modelo !== modelo){ try{ estado.modelo.terminate(); }catch(e){} }
+        estado.modelo = modelo; estado.modeloIdioma = idioma;
+        estado.cargandoModelo = null;
+        pill("listo", "Motor listo · " + info.nombre);
+        progreso(100, "Motor listo.");
+        return modelo;
+      })
+      .catch(function(err){
+        estado.cargandoModelo = null;
+        pill("", "Motor sin cargar");
+        throw new Error("No se ha podido descargar el motor de transcripción. Comprueba tu conexión (son unos " + info.mb + " MB) y vuelve a intentarlo.");
+      });
+    return estado.cargandoModelo;
+  }
+
+  $("idioma").addEventListener("change", function(){
+    var info = MODELOS[$("idioma").value];
+    if(estado.modelo && estado.modeloIdioma === $("idioma").value){
+      pill("listo", "Motor listo · " + info.nombre);
+    } else {
+      pill("", "Motor sin cargar · " + info.nombre);
+    }
+  });
+
+  /* ---------- cargar audio ---------- */
+  function contextoAudio(){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    return new AC();
+  }
+  function calcularPicos(buffer){
+    var n = 720, picos = [], canales = buffer.numberOfChannels;
+    var datos = [];
+    for(var c=0;c<canales;c++) datos.push(buffer.getChannelData(c));
+    var porPico = Math.max(1, Math.floor(buffer.length / n));
+    for(var i=0;i<n;i++){
+      var max = 0, ini = i*porPico, fin = Math.min(buffer.length, ini+porPico);
+      var paso = Math.max(1, Math.floor((fin-ini)/40));
+      for(var j=ini;j<fin;j+=paso){
+        for(var k=0;k<canales;k++){
+          var v = Math.abs(datos[k][j]);
+          if(v>max) max = v;
+        }
+      }
+      picos.push(max);
+    }
+    return picos;
+  }
+  function dibujarOnda(){
+    var canvas = $("onda"), picos = estado.picos;
+    if(!picos.length) return;
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if(!w) return;
+    canvas.width = w*dpr; canvas.height = h*dpr;
+    var ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    var estilos = getComputedStyle(document.documentElement);
+    var colorBase = estilos.getPropertyValue("--wave").trim();
+    var colorOn = estilos.getPropertyValue("--wave-on").trim();
+    var avance = estado.duracion ? (audio.currentTime/estado.duracion) : 0;
+    var bw = w / picos.length;
+    for(var i=0;i<picos.length;i++){
+      var alto = Math.max(2, picos[i]*(h-14));
+      ctx.fillStyle = (i/picos.length) <= avance ? colorOn : colorBase;
+      ctx.fillRect(i*bw, (h-alto)/2, Math.max(1, bw-0.6), alto);
+    }
+  }
+  window.addEventListener("resize", dibujarOnda);
+
+  function cargarArchivo(file){
+    mostrarError("");
+    if(!file) return Promise.resolve(false);
+    estado.archivo = file;
+    if(estado.audioURL) URL.revokeObjectURL(estado.audioURL);
+    estado.audioURL = URL.createObjectURL(file);
+    audio.src = estado.audioURL;
+    $("nombreArchivo").textContent = file.name;
+    $("metaArchivo").textContent = (file.size/1024/1024).toFixed(1).replace(".",",") + " MB";
+    $("playerCard").classList.remove("oculto");
+    $("momentosCard").classList.add("oculto");
+    estado.momentos = null; estado.momentosSegs = {};
+    progreso(4, "Leyendo el audio…");
+    return file.arrayBuffer().then(function(ab){
+      var ctx = contextoAudio();
+      return ctx.decodeAudioData(ab).then(function(buffer){
+        estado.buffer = buffer;
+        estado.duracion = buffer.duration;
+        estado.picos = calcularPicos(buffer);
+        $("tTotal").textContent = fmt(buffer.duration);
+        $("metaArchivo").textContent += " · " + fmt(buffer.duration) + " de audio";
+        dibujarOnda();
+        progreso(0, "");
+        $("progresoBox").classList.add("oculto");
+        ctx.close && ctx.close();
+        return true;
+      });
+    }).catch(function(){
+      estado.buffer = null;
+      mostrarError("No he podido leer ese archivo. Prueba con un MP3, WAV o M4A; si es un vídeo, extrae antes el audio.");
+      return false;
+    });
+  }
+
+  var drop = $("drop"), fileInput = $("fileInput");
+  $("btnElegir").addEventListener("click", function(){ fileInput.click(); });
+  fileInput.addEventListener("change", function(){
+    if(fileInput.files[0]) cargarArchivo(fileInput.files[0]);
+    fileInput.value = "";
+  });
+  ["dragenter","dragover"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("encima"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("encima"); });
+  });
+  drop.addEventListener("drop", function(e){
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if(f) cargarArchivo(f);
+  });
+
+  /* ---------- reproductor ---------- */
+  function iconoPlay(){
+    $("iconoPlay").innerHTML = audio.paused
+      ? '<path d="M8 5v14l11-7z"/>'
+      : '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+  }
+  $("btnPlay").addEventListener("click", function(){
+    if(audio.paused) audio.play(); else audio.pause();
+  });
+  audio.addEventListener("play", iconoPlay);
+  audio.addEventListener("pause", iconoPlay);
+  $("btnAtras").addEventListener("click", function(){ audio.currentTime = Math.max(0, audio.currentTime-5); });
+  $("btnAdelante").addEventListener("click", function(){ audio.currentTime = Math.min(estado.duracion||0, audio.currentTime+5); });
+  $("velocidad").addEventListener("change", function(){ audio.playbackRate = parseFloat(this.value); });
+  $("onda").addEventListener("click", function(e){
+    if(!estado.duracion) return;
+    var r = this.getBoundingClientRect();
+    audio.currentTime = ((e.clientX-r.left)/r.width) * estado.duracion;
+    dibujarOnda();
+  });
+  var ultimoActivo = -1;
+  audio.addEventListener("timeupdate", function(){
+    $("tActual").textContent = fmt(audio.currentTime);
+    dibujarOnda();
+    var t = audio.currentTime, idx = -1;
+    for(var i=0;i<estado.segmentos.length;i++){
+      if(t >= estado.segmentos[i].start && t <= estado.segmentos[i].end + 0.4){ idx = i; break; }
+    }
+    if(idx !== ultimoActivo){
+      var anterior = document.querySelector(".segmento.activo");
+      if(anterior) anterior.classList.remove("activo");
+      ultimoActivo = idx;
+      if(idx >= 0){
+        var el = $("seg-"+idx);
+        if(el){
+          el.classList.add("activo");
+          if($("btnSeguir").getAttribute("aria-pressed") === "true" && !audio.paused){
+            el.scrollIntoView({block:"nearest", behavior:"smooth"});
+          }
+        }
+      }
+    }
+  });
+  $("btnSeguir").addEventListener("click", function(){
+    this.setAttribute("aria-pressed", this.getAttribute("aria-pressed") === "true" ? "false" : "true");
+  });
+
+  /* ---------- segmentos / resultados ---------- */
+  function renderSegmentos(){
+    var cont = $("segmentos");
+    cont.innerHTML = "";
+    estado.segmentos.forEach(function(seg, i){
+      var fila = document.createElement("div");
+      fila.className = "segmento" + (estado.momentosSegs[i] ? " crucial" : "");
+      fila.id = "seg-"+i;
+      if(estado.momentosSegs[i]){
+        var estrella = document.createElement("span");
+        estrella.className = "estrella";
+        estrella.textContent = "★";
+        estrella.title = "Momento crucial";
+        fila.appendChild(estrella);
+      }
+      var marca = document.createElement("button");
+      marca.type = "button"; marca.className = "marca";
+      marca.textContent = fmt(seg.start);
+      marca.setAttribute("aria-label", "Escuchar desde " + fmt(seg.start));
+      marca.addEventListener("click", function(){
+        if(estado.duracion && seg.start <= estado.duracion){
+          audio.currentTime = seg.start;
+          audio.play();
+          window.scrollTo({top:0, behavior:"smooth"});
+        } else {
+          toast("Este tramo es de dictado añadido y no tiene audio asociado.");
+        }
+      });
+      var texto = document.createElement("div");
+      texto.className = "texto";
+      texto.contentEditable = "true";
+      texto.spellcheck = true;
+      texto.textContent = seg.text;
+      texto.setAttribute("aria-label", "Texto del segmento de las " + fmt(seg.start) + ", editable");
+      texto.addEventListener("blur", function(){
+        seg.text = texto.textContent.replace(/\s+/g," ").trim();
+        if(!estado.textoEditado) regenerarTexto();
+        renderStats();
+      });
+      fila.appendChild(marca);
+      fila.appendChild(texto);
+      if(seg.conf != null && seg.conf < 0.62){
+        var duda = document.createElement("span");
+        duda.className = "duda";
+        duda.title = "Tramo entendido con poca seguridad";
+        fila.appendChild(duda);
+      }
+      cont.appendChild(fila);
+    });
+    $("resultadosCard").classList.toggle("oculto", estado.segmentos.length === 0);
+    renderStats();
+  }
+  function renderStats(){
+    var palabras = estado.segmentos.reduce(function(n,s){
+      return n + (s.text ? s.text.split(/\s+/).filter(Boolean).length : 0);
+    }, 0);
+    var dur = estado.duracion || (estado.segmentos.length ? estado.segmentos[estado.segmentos.length-1].end : 0);
+    var ppm = dur > 0 ? Math.round(palabras/(dur/60)) : 0;
+    $("stats").innerHTML =
+      '<span class="stat"><b>'+palabras+'</b>palabras</span>' +
+      '<span class="stat"><b>'+estado.segmentos.length+'</b>segmentos</span>' +
+      '<span class="stat"><b>'+fmt(dur)+'</b>de audio</span>' +
+      (ppm ? '<span class="stat"><b>'+ppm+'</b>palabras/min</span>' : '');
+  }
+  function regenerarTexto(){
+    var parrafos = [], actual = [], ultimoFin = null;
+    estado.segmentos.forEach(function(seg){
+      if(ultimoFin !== null && (seg.start - ultimoFin > 2.8 || actual.length >= 6)){
+        parrafos.push(actual.join(" ")); actual = [];
+      }
+      actual.push(seg.text);
+      ultimoFin = seg.end;
+    });
+    if(actual.length) parrafos.push(actual.join(" "));
+    $("textoCorrido").value = parrafos.join("\n\n");
+    estado.textoEditado = false;
+  }
+  $("textoCorrido").addEventListener("input", function(){ estado.textoEditado = true; });
+  $("btnRegenerar").addEventListener("click", function(){
+    regenerarTexto(); toast("Texto regenerado desde los segmentos.");
+  });
+  function mostrarVista(cual){
+    var esSeg = cual === "segmentos";
+    $("vistaSegmentos").classList.toggle("oculto", !esSeg);
+    $("vistaTexto").classList.toggle("oculto", esSeg);
+    $("tabSegmentos").classList.toggle("activa", esSeg);
+    $("tabTexto").classList.toggle("activa", !esSeg);
+    $("tabSegmentos").setAttribute("aria-selected", esSeg);
+    $("tabTexto").setAttribute("aria-selected", !esSeg);
+  }
+  $("tabSegmentos").addEventListener("click", function(){ mostrarVista("segmentos"); });
+  $("tabTexto").addEventListener("click", function(){
+    if(!estado.textoEditado) regenerarTexto();
+    mostrarVista("texto");
+  });
+
+  /* ---------- transcribir archivo ---------- */
+  function remuestrear16k(buffer){
+    var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    var ctx = new Offline(1, Math.ceil(buffer.duration*16000), 16000);
+    var fuente = ctx.createBufferSource();
+    fuente.buffer = buffer;
+    fuente.connect(ctx.destination);
+    fuente.start();
+    return ctx.startRendering().then(function(rendered){
+      return rendered.getChannelData(0);
+    });
+  }
+  function segmentoDeResultado(res, desplazamiento){
+    if(!res || !res.text || !res.text.trim()) return null;
+    var palabras = res.result || [];
+    var start = palabras.length ? palabras[0].start : 0;
+    var end = palabras.length ? palabras[palabras.length-1].end : start;
+    var conf = null;
+    if(palabras.length){
+      conf = palabras.reduce(function(n,p){ return n + (p.conf||0); }, 0) / palabras.length;
+    }
+    return {
+      start: start + (desplazamiento||0),
+      end: end + (desplazamiento||0),
+      text: pulir(res.text),
+      conf: conf
+    };
+  }
+
+  $("btnCancelar").addEventListener("click", function(){ estado.cancelar = true; });
+
+  $("btnTranscribir").addEventListener("click", function(){
+    if(estado.transcribiendo) return;
+    if(!estado.buffer){
+      mostrarError("Primero sube un audio que se pueda leer.");
+      return;
+    }
+    mostrarError("");
+    estado.transcribiendo = true;
+    estado.cancelar = false;
+    estado.segmentos = [];
+    estado.textoEditado = false;
+    renderSegmentos();
+    $("btnTranscribir").disabled = true;
+    $("btnCancelar").classList.remove("oculto");
+    var reconocedor = null;
+
+    cargarModelo()
+      .then(function(modelo){
+        progreso(1, "Preparando el audio…");
+        return remuestrear16k(estado.buffer).then(function(muestras){
+          reconocedor = new modelo.KaldiRecognizer(16000);
+          reconocedor.setWords(true);
+          var totalTrozos = Math.ceil(muestras.length/16000);
+          var enviados = 0, confirmados = 0, ultimoConfirmado = Date.now();
+          reconocedor.on("result", function(msg){
+            var seg = segmentoDeResultado(msg.result, 0);
+            if(seg){
+              estado.segmentos.push(seg);
+              renderSegmentos();
+            }
+          });
+          reconocedor.on("partialresult", function(msg){
+            confirmados++;
+            ultimoConfirmado = Date.now();
+            var pct = Math.min(99, Math.round(confirmados/totalTrozos*100));
+            var parcial = msg.result && msg.result.partial ? msg.result.partial : "";
+            progreso(pct, "Transcribiendo… " + fmt(Math.min(estado.duracion, confirmados)) + " de " + fmt(estado.duracion) +
+              (parcial ? ' · <span class="parcial">' + escapar(parcial) + "…</span>" : ""));
+          });
+
+          function enviar(){
+            if(estado.cancelar || enviados >= totalTrozos) return Promise.resolve();
+            /* No inundar el motor: máximo ~24 segundos en cola. */
+            if(enviados - confirmados > 24 && Date.now() - ultimoConfirmado < 3000){
+              return dormir(60).then(enviar);
+            }
+            var ini = enviados*16000;
+            var trozo = muestras.slice(ini, Math.min(muestras.length, ini+16000));
+            reconocedor.acceptWaveformFloat(trozo, 16000);
+            enviados++;
+            if(enviados % 8 === 0) return dormir(10).then(enviar);
+            return enviar();
+          }
+          return enviar().then(function(){
+            if(!estado.cancelar){
+              reconocedor.retrieveFinalResult();
+              return dormir(1500);
+            }
+          });
+        });
+      })
+      .then(function(){
+        if(reconocedor){ try{ reconocedor.remove(); }catch(e){} }
+        if(estado.cancelar){
+          progreso(0, "Transcripción cancelada. Se conserva lo transcrito hasta ahora.");
+        } else if(estado.segmentos.length){
+          progreso(100, "Transcripción terminada: " + estado.segmentos.length + " segmentos. Revisa los nombres propios y las cifras.");
+          regenerarTexto();
+          mostrarVista("segmentos");
+          $("resultadosCard").scrollIntoView({behavior:"smooth", block:"start"});
+        } else {
+          progreso(0, "No se ha detectado voz en el audio. Comprueba que se escucha bien y que el idioma elegido es el correcto.");
+        }
+        renderSegmentos();
+      })
+      .catch(function(err){
+        mostrarError(err && err.message ? err.message : "Algo ha fallado al transcribir. Vuelve a intentarlo.");
+        progreso(0, "");
+      })
+      .then(function(){
+        estado.transcribiendo = false;
+        $("btnTranscribir").disabled = false;
+        $("btnCancelar").classList.add("oculto");
+      });
+  });
+
+  $("btnNuevo").addEventListener("click", function(){
+    audio.pause(); audio.removeAttribute("src"); audio.load();
+    estado.archivo = null; estado.buffer = null; estado.duracion = 0;
+    estado.picos = []; estado.segmentos = []; estado.textoEditado = false;
+    $("playerCard").classList.add("oculto");
+    $("resultadosCard").classList.add("oculto");
+    $("momentosCard").classList.add("oculto");
+    estado.momentos = null; estado.momentosSegs = {};
+    $("progresoBox").classList.add("oculto");
+    mostrarError("");
+    window.scrollTo({top:0, behavior:"smooth"});
+  });
+
+  /* ---------- dictado en directo ---------- */
+  $("btnDictar").addEventListener("click", function(){
+    if(estado.dictando) return;
+    mostrarError("");
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      mostrarError("Este navegador no deja usar el micrófono aquí. Prueba a abrir la página en Safari o Chrome, o sube el audio grabado.");
+      return;
+    }
+    $("btnDictar").disabled = true;
+    cargarModelo()
+      .then(function(modelo){
+        return navigator.mediaDevices.getUserMedia({
+          audio:{ echoCancellation:true, noiseSuppression:true, channelCount:1 }
+        }).then(function(stream){ return {modelo:modelo, stream:stream}; });
+      })
+      .then(function(ctx2){
+        var modelo = ctx2.modelo, stream = ctx2.stream;
+        var actx = contextoAudio();
+        var reconocedor = new modelo.KaldiRecognizer(actx.sampleRate);
+        reconocedor.setWords(true);
+        var segmentosDictado = [];
+        var parcialEl = $("dictadoParcial");
+        parcialEl.innerHTML = '<span class="tenue">Habla ahora; el texto irá apareciendo aquí.</span>';
+        reconocedor.on("result", function(msg){
+          var seg = segmentoDeResultado(msg.result, 0);
+          if(seg){
+            segmentosDictado.push(seg);
+            parcialEl.textContent = segmentosDictado.map(function(s){ return s.text; }).join(" ");
+          }
+        });
+        reconocedor.on("partialresult", function(msg){
+          var parcial = msg.result && msg.result.partial ? msg.result.partial : "";
+          var fijo = segmentosDictado.map(function(s){ return s.text; }).join(" ");
+          parcialEl.innerHTML = escapar(fijo) +
+            (parcial ? ' <span class="tenue">' + escapar(parcial) + "…</span>" : "");
+        });
+        var fuente = actx.createMediaStreamSource(stream);
+        var nodo = actx.createScriptProcessor(4096, 1, 1);
+        nodo.onaudioprocess = function(e){
+          try{ reconocedor.acceptWaveform(e.inputBuffer); }catch(err){}
+        };
+        fuente.connect(nodo);
+        nodo.connect(actx.destination);
+
+        var grabadora = null, trozosGrabacion = [];
+        if(window.MediaRecorder){
+          try{
+            grabadora = new MediaRecorder(stream);
+            grabadora.ondataavailable = function(e){ if(e.data.size) trozosGrabacion.push(e.data); };
+            grabadora.start();
+          }catch(e){ grabadora = null; }
+        }
+        var inicio = Date.now();
+        $("dictadoTiempo").textContent = "00:00";
+        var temporizador = setInterval(function(){
+          $("dictadoTiempo").textContent = fmt((Date.now()-inicio)/1000);
+        }, 500);
+        estado.dictando = true;
+        estado.dictado = {
+          stream:stream, actx:actx, nodo:nodo, fuente:fuente,
+          reconocedor:reconocedor, segmentos:segmentosDictado,
+          grabadora:grabadora, trozos:trozosGrabacion, temporizador:temporizador
+        };
+        $("dictadoEleccion").innerHTML = "";
+        $("dictadoCard").classList.remove("oculto");
+        $("dictadoCard").scrollIntoView({behavior:"smooth", block:"start"});
+      })
+      .catch(function(err){
+        if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
+          mostrarError("No has dado permiso al micrófono, o este visor no lo permite. Abre la página en Safari o Chrome y acepta el permiso; o sube el audio ya grabado.");
+        } else {
+          mostrarError(err && err.message ? err.message : "No se ha podido iniciar el dictado.");
+        }
+      })
+      .then(function(){ $("btnDictar").disabled = false; });
+  });
+
+  function pararDictado(guardar){
+    var d = estado.dictado;
+    if(!d) return;
+    estado.dictando = false;
+    clearInterval(d.temporizador);
+    var terminar = function(){
+      try{ d.fuente.disconnect(); d.nodo.disconnect(); }catch(e){}
+      d.stream.getTracks().forEach(function(t){ t.stop(); });
+      try{ d.reconocedor.remove(); }catch(e){}
+      if(d.actx.close) d.actx.close();
+      estado.dictado = null;
+      if(!guardar){
+        $("dictadoCard").classList.add("oculto");
+        toast("Dictado descartado.");
+        return;
+      }
+      if(!d.segmentos.length){
+        $("dictadoCard").classList.add("oculto");
+        mostrarError("No se ha entendido nada en el dictado. Acércate al micrófono y habla con calma.");
+        return;
+      }
+      var blob = d.trozos.length ? new Blob(d.trozos, {type:d.trozos[0].type || "audio/webm"}) : null;
+      var aplicar = function(modo){
+        $("dictadoCard").classList.add("oculto");
+        if(modo === "anadir"){
+          var desplazamiento = estado.duracion ||
+            (estado.segmentos.length ? estado.segmentos[estado.segmentos.length-1].end : 0);
+          d.segmentos.forEach(function(s){
+            estado.segmentos.push({start:s.start+desplazamiento, end:s.end+desplazamiento, text:s.text, conf:s.conf});
+          });
+          renderSegmentos(); regenerarTexto();
+          toast("Dictado añadido al final de la transcripción.");
+          $("resultadosCard").scrollIntoView({behavior:"smooth"});
+        } else {
+          estado.segmentos = d.segmentos.slice();
+          if(blob){
+            var ext = (blob.type.indexOf("mp4") >= 0 || blob.type.indexOf("aac") >= 0) ? "m4a" : "webm";
+            var nombre = "dictado-" + new Date().toISOString().slice(0,16).replace("T","-").replace(":","-") + "." + ext;
+            cargarArchivo(new File([blob], nombre, {type:blob.type})).then(function(){
+              renderSegmentos(); regenerarTexto();
+            });
+          } else {
+            renderSegmentos(); regenerarTexto();
+          }
+          toast("Dictado listo: " + d.segmentos.length + " segmentos.");
+          $("resultadosCard").scrollIntoView({behavior:"smooth"});
+        }
+      };
+      if(estado.segmentos.length || estado.archivo){
+        var caja = $("dictadoEleccion");
+        caja.innerHTML = "";
+        var eleccion = document.createElement("div");
+        eleccion.className = "eleccion";
+        var p = document.createElement("p");
+        p.textContent = "Ya tienes una transcripción. ¿Qué hago con el dictado?";
+        var bAnadir = document.createElement("button");
+        bAnadir.className = "btn teal"; bAnadir.type = "button";
+        bAnadir.textContent = "Añadirlo al final";
+        bAnadir.addEventListener("click", function(){ aplicar("anadir"); });
+        var bSustituir = document.createElement("button");
+        bSustituir.className = "btn"; bSustituir.type = "button";
+        bSustituir.textContent = "Sustituir todo";
+        bSustituir.addEventListener("click", function(){ aplicar("sustituir"); });
+        eleccion.appendChild(p); eleccion.appendChild(bAnadir); eleccion.appendChild(bSustituir);
+        caja.appendChild(eleccion);
+      } else {
+        aplicar("sustituir");
+      }
+    };
+    if(guardar){
+      try{ d.reconocedor.retrieveFinalResult(); }catch(e){}
+      if(d.grabadora && d.grabadora.state !== "inactive"){
+        d.grabadora.onstop = function(){ setTimeout(terminar, 700); };
+        d.grabadora.stop();
+      } else {
+        setTimeout(terminar, 900);
+      }
+    } else {
+      if(d.grabadora && d.grabadora.state !== "inactive") d.grabadora.stop();
+      terminar();
+    }
+  }
+  $("btnPararDictado").addEventListener("click", function(){ pararDictado(true); });
+  $("btnCancelarDictado").addEventListener("click", function(){ pararDictado(false); });
+
+  /* ---------- buscar y reemplazar ---------- */
+  $("btnReemplazar").addEventListener("click", function(){
+    var buscar = $("buscarTexto").value;
+    var reemplazo = $("reemplazarTexto").value;
+    if(!buscar){ toast("Escribe primero qué quieres buscar."); return; }
+    var n = 0;
+    estado.segmentos.forEach(function(seg){
+      var partes = seg.text.split(buscar);
+      if(partes.length > 1){ n += partes.length - 1; seg.text = partes.join(reemplazo); }
+    });
+    if(estado.textoEditado){
+      var partes2 = $("textoCorrido").value.split(buscar);
+      if(partes2.length > 1){ n += partes2.length - 1; $("textoCorrido").value = partes2.join(reemplazo); }
+    } else {
+      regenerarTexto();
+    }
+    renderSegmentos();
+    toast(n ? ("Hecho: " + n + (n===1 ? " cambio." : " cambios.")) : "No se ha encontrado «" + buscar + "».");
+  });
+
+  /* ---------- momentos cruciales ----------
+     Análisis hecho en el dispositivo: puntúa cada tramo por
+     centralidad temática, información que concentra, posición y datos,
+     y señala los momentos que más pesan para montar una crónica.
+     No reescribe nada: son frases tal como se dijeron. */
+  var PARADAS = {};
+  ("de la el los las un una unos unas en a con por para que y o u pero del al su sus se lo le les es son esta estan ha han fue ser como mas muy ya no si cuando donde quien quienes cual cuales este esta estos estas ese esa esos esas aquel aquella esto eso ello me te nos mi tu mis tus yo el ella nosotros vosotros ellos ellas tambien ademas entonces luego despues antes ahora aqui ahi alli asi bien mal mucho mucha muchos muchas poco poca otro otra otros otras mismo misma todo toda todos todas cada algo nada alguien nadie siempre nunca quiza tal vez sea sean era eran tiene tienen tener puede pueden debe deben va van ir hacer hace hacen dicho dice dicen sobre entre hasta desde hacia segun sin contra durante mediante tras ante bajo cabe conmigo porque pues bueno vale mira oye digamos o sea eh em um the of and to in is was for on are with as by at from an be this that it or had hot word but what some we can out other were all there when up use your how said each she els les una uns unes amb per que com mes molt tambe pero llavors despres abans ara aqui alli aixi be mal altre altra tots totes cada algu ningu sempre mai pot poden ha han ser estar tenir fa fan diu diuen sobre entre fins des cap segons sense contra durant")
+    .split(" ").forEach(function(p){ PARADAS[p] = true; });
+  var NUMEROS = {};
+  ("cero dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve treinta cuarenta cincuenta sesenta setenta ochenta noventa cien ciento cientos mil miles millon millones billon billones euro euros dolar dolares libra libras dos tres quatre cinc sis set vuit nou deu onze dotze tretze catorze quinze setze disset divuit dinou vint trenta quaranta cinquanta seixanta setanta vuitanta noranta cent cents milio milions percent")
+    .split(" ").forEach(function(p){ NUMEROS[p] = true; });
+
+  function sinAcentos(s){
+    return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function raiz(p){
+    if(p.length > 6) p = p.replace(/(aciones|acion|mente|ando|iendo|ados|adas|ado|ada|idos|idas|ido|ida)$/, "");
+    if(p.length > 5) p = p.replace(/(es|s)$/, "");
+    return p;
+  }
+  function tokens(texto){
+    return sinAcentos(texto).replace(/[^a-zñ0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+  }
+  function tieneDatos(texto){
+    if(/\d/.test(texto) || /%/.test(texto) || /por ciento|per cent/i.test(texto)) return true;
+    var t = tokens(texto);
+    for(var i=0;i<t.length;i++) if(NUMEROS[t[i]]) return true;
+    return false;
+  }
+  function limpiarFrase(texto){
+    var t = texto.replace(/\s+/g, " ").trim();
+    for(var i=0;i<3;i++){
+      var antes = t;
+      t = t.replace(/^(bueno|pues|entonces|eh|em|o sea|digamos|vale|mira|oye|en fin|en definitiva|por cierto|en primer lugar|por otro lado|además|también|luego|después|y|pero|que|porque)[,\s]+/i, "");
+      if(t === antes) break;
+    }
+    t = t.replace(/\b(eh|em|um)\b[,\s]*/gi, "");
+    if(t) t = t.charAt(0).toUpperCase() + t.slice(1);
+    if(t && !/[.!?…]$/.test(t)) t += ".";
+    return t;
+  }
+  function contarPalabras(texto){
+    return texto.split(/\s+/).filter(Boolean).length;
+  }
+
+  function unidadesAnalisis(){
+    var unidades = [];
+    if(estado.textoEditado && $("textoCorrido").value.trim()){
+      var frases = $("textoCorrido").value.replace(/\n+/g, " ")
+        .match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g) || [];
+      var acc = "";
+      frases.forEach(function(f){
+        acc = (acc + " " + f.trim()).trim();
+        if(contarPalabras(acc) >= 9){
+          unidades.push({start:null, end:null, text:limpiarFrase(acc), segIndices:[]});
+          acc = "";
+        }
+      });
+      if(acc && contarPalabras(acc) >= 4) unidades.push({start:null, end:null, text:limpiarFrase(acc), segIndices:[]});
+      return unidades;
+    }
+    var actual = null;
+    estado.segmentos.forEach(function(seg, idxSeg){
+      var texto = limpiarFrase(seg.text);
+      if(!texto) return;
+      if(!actual){
+        actual = {start:seg.start, end:seg.end, text:texto, segIndices:[idxSeg]};
+      } else if(contarPalabras(actual.text) < 9 && seg.start - actual.end <= 3 &&
+                contarPalabras(actual.text) + contarPalabras(texto) <= 34){
+        actual.text += " " + texto;
+        actual.end = seg.end;
+        actual.segIndices.push(idxSeg);
+      } else {
+        unidades.push(actual);
+        actual = {start:seg.start, end:seg.end, text:texto, segIndices:[idxSeg]};
+      }
+    });
+    if(actual) unidades.push(actual);
+    return unidades;
+  }
+
+  function analizarUnidades(unidades){
+    var n = unidades.length, df = {}, formaOriginal = {}, vecesForma = {};
+    unidades.forEach(function(u){
+      u.palabras = contarPalabras(u.text);
+      u.datos = tieneDatos(u.text);
+      var conteo = {};
+      tokens(u.text).forEach(function(t){
+        if(PARADAS[t] || t.length < 3) return;
+        var r = raiz(t);
+        conteo[r] = (conteo[r]||0) + 1;
+        vecesForma[t] = (vecesForma[t]||0) + 1;
+        if(!formaOriginal[r] || vecesForma[t] > vecesForma[formaOriginal[r]] ||
+           (vecesForma[t] === vecesForma[formaOriginal[r]] && t.length < formaOriginal[r].length)){
+          formaOriginal[r] = t;
+        }
+      });
+      u.conteo = conteo;
+      Object.keys(conteo).forEach(function(r){ df[r] = (df[r]||0) + 1; });
+    });
+    unidades.forEach(function(u){
+      u.vector = {}; u.norma = 0; u.tfidf = 0;
+      Object.keys(u.conteo).forEach(function(r){
+        var idf = Math.log(1 + n/(1 + df[r]));
+        var v = (1 + Math.log(u.conteo[r])) * idf;
+        u.vector[r] = v;
+        u.norma += v*v;
+        u.tfidf += v;
+      });
+      u.norma = Math.sqrt(u.norma) || 1;
+      u.tfidf = u.tfidf / Math.sqrt(Math.max(6, u.palabras));
+    });
+    function similitud(a, b){
+      var menor = Object.keys(a.vector).length <= Object.keys(b.vector).length ? a : b;
+      var mayor = menor === a ? b : a, suma = 0;
+      Object.keys(menor.vector).forEach(function(r){
+        if(mayor.vector[r]) suma += menor.vector[r] * mayor.vector[r];
+      });
+      return suma / (a.norma * b.norma);
+    }
+    var maxCentral = 0.0001, maxTfidf = 0.0001;
+    unidades.forEach(function(u, i){
+      u.centralidad = 0;
+      unidades.forEach(function(v, j){
+        if(i !== j) u.centralidad += similitud(u, v);
+      });
+      u.centralidad = n > 1 ? u.centralidad/(n-1) : 0;
+      if(u.centralidad > maxCentral) maxCentral = u.centralidad;
+      if(u.tfidf > maxTfidf) maxTfidf = u.tfidf;
+    });
+    unidades.forEach(function(u, i){
+      var pos = n > 1 ? i/(n-1) : 0;
+      var impulsoPos = pos < 0.14 ? (0.14-pos)*1.25 : 0;
+      if(pos > 0.92) impulsoPos += 0.1;
+      var longitud = (u.palabras >= 9 && u.palabras <= 32) ? 1
+        : (u.palabras < 6 ? 0.25 : (u.palabras > 48 ? 0.45 : 0.7));
+      var relleno = /^(bueno|pues|entonces|eh|o sea|digamos|vale|mira|oye)\b/i.test(u.text) ? 0.16 : 0;
+      var cortesia = /(gracias por|hasta mañana|seguimos informando|buenos días|buenas tardes|buenas noches|les habla|un saludo|esto es todo)/i.test(u.text) ? 0.38 : 0;
+      u.centralidadNorm = u.centralidad/maxCentral;
+      u.tfidfNorm = u.tfidf/maxTfidf;
+      u.puntuacion = 0.42*u.centralidadNorm + 0.34*u.tfidfNorm +
+        0.12*longitud + impulsoPos + (u.datos ? 0.17 : 0) - relleno - cortesia;
+      u.indice = i;
+    });
+    return {similitud:similitud, formaOriginal:formaOriginal, df:df};
+  }
+
+  function seleccionar(unidades, objetivo, similitud){
+    var elegidas = [], restantes = unidades.slice();
+    while(elegidas.length < objetivo && restantes.length){
+      var mejor = null, mejorValor = -Infinity;
+      restantes.forEach(function(u){
+        var maxSim = 0;
+        elegidas.forEach(function(e){
+          var s = similitud(u, e);
+          if(s > maxSim) maxSim = s;
+        });
+        var valor = u.puntuacion - (maxSim > 0.32 ? (maxSim-0.32)*0.85 : 0);
+        if(valor > mejorValor){ mejorValor = valor; mejor = u; }
+      });
+      elegidas.push(mejor);
+      restantes.splice(restantes.indexOf(mejor), 1);
+    }
+    return elegidas;
+  }
+
+
+  function motivoMomento(u, total){
+    var pos = total > 1 ? u.indice/(total-1) : 0;
+    if(u.datos) return "Dato o cifra clave";
+    if(u.centralidadNorm >= 0.72) return "Tema central del audio";
+    if(/\b(yo|nosotros|nosotras|creo|quiero|queremos|estoy|tengo|tenemos|nuestro|nuestra|nuestros|nuestras)\b/.test(sinAcentos(u.text)))
+      return "Declaración en primera persona";
+    if(pos < 0.12) return "Arranque: plantea el tema";
+    if(pos > 0.9) return "Cierre del audio";
+    if(u.tfidfNorm >= 0.72) return "Concentra mucha información";
+    return "Idea principal";
+  }
+
+  function generarMomentos(desplazar){
+    var unidades = unidadesAnalisis();
+    var totalPalabras = unidades.reduce(function(s,u){ return s + contarPalabras(u.text); }, 0);
+    if(unidades.length < 2 || totalPalabras < 25){
+      toast("Hace falta un poco más de audio para señalar momentos cruciales.");
+      return false;
+    }
+    var analisis = analizarUnidades(unidades);
+    var objetivo = unidades.length <= 5
+      ? Math.min(3, unidades.length)
+      : Math.max(5, Math.min(8, Math.round(unidades.length * 0.16)));
+    var elegidas = seleccionar(unidades, objetivo, analisis.similitud);
+    var maxPuntuacion = Math.max.apply(null, elegidas.map(function(u){ return u.puntuacion; })) || 1;
+    var porImportancia = elegidas.slice().sort(function(a,b){ return b.puntuacion - a.puntuacion; });
+    porImportancia.forEach(function(u, i){ u.rango = i + 1; });
+    var enOrden = elegidas.slice().sort(function(a,b){ return a.indice - b.indice; });
+
+    estado.momentosSegs = {};
+    estado.momentos = enOrden.map(function(u){
+      (u.segIndices || []).forEach(function(idx){ estado.momentosSegs[idx] = true; });
+      return {
+        start: u.start, end: u.end, text: u.text,
+        motivo: motivoMomento(u, unidades.length),
+        rango: u.rango,
+        peso: Math.round(45 + 55 * (u.puntuacion / maxPuntuacion))
+      };
+    });
+    renderMomentos();
+    renderSegmentos();
+    if(desplazar) $("momentosCard").scrollIntoView({behavior:"smooth", block:"start"});
+    return true;
+  }
+
+  function renderMomentos(){
+    var momentos = estado.momentos;
+    if(!momentos) return;
+    $("momentosSub").textContent = momentos.length +
+      (momentos.length === 1 ? " momento" : " momentos") +
+      " que no pueden faltar" + (estado.duracion ? " en un audio de " + fmt(estado.duracion) : "") +
+      ", del primero al último. El número de la derecha es su orden de importancia.";
+    var cont = $("momentos");
+    cont.innerHTML = "";
+    momentos.forEach(function(m, i){
+      var fila = document.createElement("div");
+      fila.className = "momento";
+      var num = document.createElement("span");
+      num.className = "num"; num.textContent = i + 1;
+      fila.appendChild(num);
+      var cuerpo = document.createElement("div");
+      cuerpo.className = "cuerpo";
+      var cab = document.createElement("div");
+      cab.className = "cab";
+      if(m.start != null){
+        var cuando = document.createElement("button");
+        cuando.type = "button"; cuando.className = "cuando";
+        cuando.textContent = "▶ " + fmt(m.start);
+        cuando.setAttribute("aria-label", "Escuchar el momento " + (i+1) + " desde " + fmt(m.start));
+        cuando.addEventListener("click", function(){
+          if(estado.duracion && m.start <= estado.duracion){
+            audio.currentTime = m.start;
+            audio.play();
+            window.scrollTo({top:0, behavior:"smooth"});
+          } else {
+            toast("Este momento no tiene audio asociado.");
+          }
+        });
+        cab.appendChild(cuando);
+      }
+      var motivo = document.createElement("span");
+      motivo.className = "motivo"; motivo.textContent = m.motivo;
+      cab.appendChild(motivo);
+      var rango = document.createElement("span");
+      rango.className = "rango";
+      rango.textContent = "n.º " + m.rango + " en importancia";
+      cab.appendChild(rango);
+      cuerpo.appendChild(cab);
+      var texto = document.createElement("p");
+      texto.textContent = m.text;
+      cuerpo.appendChild(texto);
+      var peso = document.createElement("div");
+      peso.className = "peso";
+      var etiqueta = document.createElement("span");
+      etiqueta.textContent = "Peso";
+      var barra = document.createElement("span");
+      barra.className = "barra-peso";
+      var relleno = document.createElement("i");
+      relleno.style.width = m.peso + "%";
+      barra.appendChild(relleno);
+      peso.appendChild(etiqueta);
+      peso.appendChild(barra);
+      cuerpo.appendChild(peso);
+      fila.appendChild(cuerpo);
+      cont.appendChild(fila);
+    });
+    $("momentosCard").classList.remove("oculto");
+  }
+
+  function momentosTexto(){
+    if(!estado.momentos) return "";
+    var lineas = ["★ MOMENTOS CRUCIALES — " + baseNombre(), ""];
+    estado.momentos.forEach(function(m, i){
+      lineas.push((i+1) + ". " + (m.start != null ? "[" + fmt(m.start) + "] " : "") +
+        m.text + " (" + m.motivo.toLowerCase() + ")");
+    });
+    return lineas.join("\n");
+  }
+
+  $("btnMomentos").addEventListener("click", function(){
+    if(generarMomentos(true)) toast("Estos son los momentos que importan.");
+  });
+  $("btnCopiarMomentos").addEventListener("click", function(){
+    copiar(momentosTexto(), "Momentos cruciales copiados.");
+  });
+  $("btnMomentosTxt").addEventListener("click", function(){
+    descargar(baseNombre() + "-momentos-cruciales.txt", momentosTexto() + "\n", "text/plain;charset=utf-8");
+  });
+
+  /* ---------- enviar por WhatsApp o correo ---------- */
+  document.querySelectorAll("[data-envio]").forEach(function(b){
+    b.addEventListener("click", function(){
+      estado.envio = b.getAttribute("data-envio");
+      document.querySelectorAll("[data-envio]").forEach(function(x){
+        x.setAttribute("aria-pressed", x === b ? "true" : "false");
+      });
+    });
+  });
+
+  function textoParaEnviar(modo){
+    if(modo !== "transcripcion" && !estado.momentos) generarMomentos(false);
+    var cabecera = "Transcripción — " + baseNombre() +
+      (estado.duracion ? " (audio de " + fmt(estado.duracion) + ")" : "");
+    if(modo === "momentos" && estado.momentos) return momentosTexto();
+    if(modo === "transcripcion") return cabecera + "\n\n" + textoPlano();
+    if(estado.momentos)
+      return momentosTexto() + "\n\n———\n\n" + cabecera + "\n\n" + textoPlano();
+    return cabecera + "\n\n" + textoPlano();
+  }
+  function asuntoParaEnviar(modo){
+    if(modo === "momentos") return "Momentos cruciales: " + baseNombre();
+    if(modo === "transcripcion") return "Transcripción: " + baseNombre();
+    return "Momentos cruciales y transcripción: " + baseNombre();
+  }
+  function abrirEnlace(url, nuevaPestana){
+    var a = document.createElement("a");
+    a.href = url;
+    if(nuevaPestana){ a.target = "_blank"; a.rel = "noopener"; }
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+  function enviar(canal, modo){
+    modo = modo || estado.envio;
+    if(!estado.segmentos.length){ toast("Primero transcribe un audio."); return; }
+    var texto = textoParaEnviar(modo);
+    /* WhatsApp y el correo tienen límite de tamaño en el enlace: si el
+       texto es muy largo, se copia entero y el mensaje lleva el aviso. */
+    var limite = canal === "whatsapp" ? 6000 : 1800;
+    var cuerpo = texto;
+    if(texto.length > limite){
+      copiar(texto, "Texto completo copiado: pégalo en el mensaje.");
+      cuerpo = texto.slice(0, limite - 220) +
+        "\n\n[… sigue: el texto completo está copiado en tu portapapeles, pégalo aquí …]";
+    }
+    if(canal === "whatsapp"){
+      abrirEnlace("https://wa.me/?text=" + encodeURIComponent(cuerpo), true);
+    } else {
+      abrirEnlace("mailto:?subject=" + encodeURIComponent(asuntoParaEnviar(modo)) +
+        "&body=" + encodeURIComponent(cuerpo), false);
+    }
+  }
+  $("btnWhatsApp").addEventListener("click", function(){ enviar("whatsapp"); });
+  $("btnCorreo").addEventListener("click", function(){ enviar("correo"); });
+  $("btnWhatsAppMomentos").addEventListener("click", function(){ enviar("whatsapp", "momentos"); });
+  $("btnCorreoMomentos").addEventListener("click", function(){ enviar("correo", "momentos"); });
+
+  /* ---------- copiar y descargar ---------- */
+  function textoPlano(){
+    if(estado.textoEditado && $("textoCorrido").value.trim()) return $("textoCorrido").value.trim();
+    if(!$("textoCorrido").value.trim()) regenerarTexto();
+    return $("textoCorrido").value.trim();
+  }
+  function textoConTiempos(){
+    return estado.segmentos.map(function(s){
+      return "[" + fmt(s.start) + "] " + s.text;
+    }).join("\n");
+  }
+  function copiar(texto, aviso){
+    function hecho(){ toast(aviso); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(texto).then(hecho).catch(function(){ copiarClasico(texto, hecho); });
+    } else {
+      copiarClasico(texto, hecho);
+    }
+  }
+  function copiarClasico(texto, hecho){
+    var ta = document.createElement("textarea");
+    ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand("copy"); hecho(); }
+    catch(e){ toast("No se ha podido copiar; selecciona el texto a mano."); }
+    document.body.removeChild(ta);
+  }
+  function descargar(nombre, contenido, tipo){
+    var blob = new Blob([contenido], {type:tipo});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    toast("Descargado: " + nombre);
+  }
+  $("btnCopiarTexto").addEventListener("click", function(){
+    copiar(textoPlano(), "Texto copiado. Pégalo donde quieras.");
+  });
+  $("btnCopiarTiempos").addEventListener("click", function(){
+    copiar(textoConTiempos(), "Transcripción con tiempos copiada.");
+  });
+  $("btnTxt").addEventListener("click", function(){
+    descargar(baseNombre() + "-transcripcion.txt", textoPlano() + "\n", "text/plain;charset=utf-8");
+  });
+  $("btnSrt").addEventListener("click", function(){
+    var srt = estado.segmentos.map(function(s, i){
+      var fin = Math.max(s.end, s.start + 0.8);
+      return (i+1) + "\n" + fmtSrt(s.start, ",") + " --> " + fmtSrt(fin, ",") + "\n" + s.text;
+    }).join("\n\n") + "\n";
+    descargar(baseNombre() + "-transcripcion.srt", srt, "text/plain;charset=utf-8");
+  });
+  $("btnVtt").addEventListener("click", function(){
+    var vtt = "WEBVTT\n\n" + estado.segmentos.map(function(s){
+      var fin = Math.max(s.end, s.start + 0.8);
+      return fmtSrt(s.start, ".") + " --> " + fmtSrt(fin, ".") + "\n" + s.text;
+    }).join("\n\n") + "\n";
+    descargar(baseNombre() + "-transcripcion.vtt", vtt, "text/vtt;charset=utf-8");
+  });
+
+  /* Gancho mínimo para comprobaciones automáticas. */
+  window.TranscriptorCronicas = {
+    cargarArchivo: cargarArchivo,
+    cargarModelo: cargarModelo,
+    generarMomentos: generarMomentos,
+    estado: estado
+  };
+})();
+</script>
+</body>
+</html>
