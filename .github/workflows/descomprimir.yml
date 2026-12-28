@@ -1,0 +1,43 @@
+name: Descomprimir ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  descomprimir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descomprimir y confirmar
+        run: |
+          set -e
+          rm -rf /tmp/descomprimido
+          mkdir -p /tmp/descomprimido
+          unzip -o transcriptor-mejorado.zip -d /tmp/descomprimido
+          find /tmp/descomprimido -name __MACOSX -type d -prune -exec rm -rf {} + 2>/dev/null || true
+          find /tmp/descomprimido -name .DS_Store -delete
+          echo "Contenido del ZIP:"
+          find /tmp/descomprimido -type f | sort
+          shopt -s nullglob dotglob
+          entries=(/tmp/descomprimido/*)
+          src=/tmp/descomprimido
+          if [ ${#entries[@]} -eq 1 ] && [ -d "${entries[0]}" ]; then
+            src="${entries[0]}"
+          fi
+          rm -rf "$src/.git"
+          cp -a "$src"/. .
+          rm -f .github/workflows/descomprimir.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Sin cambios tras descomprimir"
+          else
+            git commit -m "Descomprimir transcriptor-mejorado.zip"
+            git push
+          fi
