@@ -4,7 +4,16 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
+<meta name="description" content="Transcriptor de crónicas en castellano, valenciano/catalán e inglés, en tu dispositivo y sin subir el audio: modelo Vosk 0.42, segmentos con tiempos, momentos cruciales y exportación TXT, SRT y VTT." />
+<link rel="canonical" href="https://transcriptor.panchomira.es/" />
+<meta name="theme-color" content="#d92323" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Transcriptor" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+<link rel="manifest" href="manifest.webmanifest" />
 <title>Transcriptor de crónicas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -363,8 +372,8 @@
   </section>
 
   <p class="nota">
-    <b>Cómo funciona:</b> la transcripción se hace con un modelo de reconocimiento de voz en castellano (Vosk) que se descarga una vez —unos 34 MB, mejor con wifi— y trabaja dentro de tu navegador. Tu audio no se sube a ningún servidor.
-    Es un modelo pequeño pensado para ir rápido en el móvil: con voz clara y poco ruido acierta mucho, pero los nombres propios, las cifras y el habla con ruido de calle conviene revisarlos. No pone puntuación fina, así que el texto sale en frases que puedes pulir antes de copiarlo.
+    <b>Cómo funciona:</b> la transcripción del archivo se hace con el modelo de reconocimiento de voz en castellano más reciente de Vosk (versión 0.42, bastante más preciso que el anterior), que se descarga una vez —unos 40 MB, mejor con wifi— y trabaja dentro de tu navegador: tu audio no se sube a ningún servidor. Antes de transcribir, la app prepara el audio sola: elige el canal bueno si el estéreo viene desequilibrado, quita el retumbo grave y ajusta el volumen si la grabación viene baja.
+    Es un modelo pequeño pensado para ir rápido en el móvil: con voz clara acierta mucho, pero los nombres propios, las cifras y el habla con ruido de calle conviene revisarlos. No pone puntuación fina, así que el texto sale en frases que puedes pulir antes de copiarlo. El dictado en directo, en cambio, usa el reconocimiento de voz de tu propio dispositivo cuando está disponible —en el iPhone, el de Apple—, que entiende mejor y sí pone la puntuación; si no está, dicta con el mismo motor del archivo.
     Los momentos cruciales también se calculan en tu dispositivo, sin enviar el texto a ningún servicio: se puntúa cada tramo por los temas que se repiten en el audio, los datos y cifras que concentra y su posición, y se te señalan los que más pesan para montar la crónica. Al enviar por WhatsApp o correo se abre esa aplicación con el texto ya escrito; nada se manda hasta que tú le das a enviar.
   </p>
 </div>
@@ -376,7 +385,11 @@
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
   var MODELOS = {
-    es: { url:"https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-es-0.3.tar.gz", mb:34, nombre:"castellano" },
+    /* Castellano: modelo small 0.42, mucho más preciso que el 0.3 anterior.
+       Si esa descarga fallara, se usa el 0.3 de siempre como respaldo. */
+    es: { url:"https://huggingface.co/Andesprit/vosk-small/resolve/main/vosk-model-small-es-0.42.tar.gz",
+          respaldo:"https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-es-0.3.tar.gz",
+          mb:40, nombre:"castellano" },
     ca: { url:"https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-ca-0.4.tar.gz", mb:43, nombre:"valencià / català" },
     en: { url:"https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz", mb:41, nombre:"inglés" }
   };
@@ -385,7 +398,7 @@
     archivo:null, audioURL:null, buffer:null, duracion:0, picos:[],
     segmentos:[], textoEditado:false,
     modelo:null, modeloIdioma:null, cargandoModelo:null,
-    transcribiendo:false, cancelar:false,
+    transcribiendo:false, cancelar:false, esperandoFinal:false,
     dictando:false, dictado:null,
     momentos:null, momentosSegs:{}, envio:"todo"
   };
@@ -424,6 +437,7 @@
     texto = (texto||"").replace(/\s+/g," ").trim();
     if(!texto) return "";
     texto = texto.charAt(0).toUpperCase() + texto.slice(1);
+    texto = texto.replace(/([.!?…]\s+)([a-záéíóúñü])/g, function(m, p, l){ return p + l.toUpperCase(); });
     if(!/[.!?…]$/.test(texto)) texto += ".";
     return texto;
   }
@@ -446,8 +460,8 @@
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   }
 
-  function descargarModelo(info){
-    return fetch(info.url).then(function(resp){
+  function descargarModelo(info, url){
+    return fetch(url).then(function(resp){
       if(!resp.ok) throw new Error("descarga");
       var total = parseInt(resp.headers.get("Content-Length")||"0", 10) || (info.mb*1024*1024);
       if(!resp.body || !resp.body.getReader) return resp.blob();
@@ -475,16 +489,22 @@
     }
     pill("cargando", "Cargando motor…");
     progreso(2, "Preparando el motor de " + info.nombre + "…");
-    estado.cargandoModelo = descargarModelo(info)
-      .then(function(blob){
-        progreso(88, "Motor descargado. Poniéndolo en marcha…");
-        return Vosk.createModel(URL.createObjectURL(blob), -1);
-      })
-      .catch(function(){
-        /* Si la descarga con progreso falla, que lo intente la propia librería. */
-        progreso(40, "Descargando el motor de " + info.nombre + " (" + info.mb + " MB, solo esta vez)…");
-        return Vosk.createModel(info.url, -1);
-      })
+    var urls = [info.url];
+    if(info.respaldo) urls.push(info.respaldo);
+    function intentar(i){
+      if(i >= urls.length) return Promise.reject(new Error("sin modelo"));
+      return descargarModelo(info, urls[i])
+        .then(function(blob){
+          progreso(88, "Motor descargado. Poniéndolo en marcha…");
+          return Vosk.createModel(URL.createObjectURL(blob), -1);
+        })
+        .catch(function(){
+          if(i + 1 < urls.length)
+            progreso(10, "Esa descarga ha fallado; probando con el motor de respaldo…");
+          return intentar(i + 1);
+        });
+    }
+    estado.cargandoModelo = intentar(0)
       .then(function(modelo){
         if(estado.modelo && estado.modelo !== modelo){ try{ estado.modelo.terminate(); }catch(e){} }
         estado.modelo = modelo; estado.modeloIdioma = idioma;
@@ -673,7 +693,7 @@
       marca.textContent = fmt(seg.start);
       marca.setAttribute("aria-label", "Escuchar desde " + fmt(seg.start));
       marca.addEventListener("click", function(){
-        if(estado.duracion && seg.start <= estado.duracion){
+        if(estado.audioURL && estado.duracion && seg.start <= estado.duracion){
           audio.currentTime = seg.start;
           audio.play();
           window.scrollTo({top:0, behavior:"smooth"});
@@ -750,15 +770,67 @@
   });
 
   /* ---------- transcribir archivo ---------- */
-  function remuestrear16k(buffer){
+  /* Prepara el audio para el motor: elige el canal bueno si el estéreo
+     viene desequilibrado o en contrafase (al mezclarlo la voz se cancelaría),
+     quita el retumbo grave, comprime un poco y normaliza el volumen, que
+     es lo que más ayuda cuando la grabación viene baja. Al final añade un
+     poco de silencio para que no se pierdan las últimas palabras. */
+  function prepararAudio(buffer){
+    var fuenteBuffer = buffer;
+    if(buffer.numberOfChannels >= 2){
+      var izq = buffer.getChannelData(0), der = buffer.getChannelData(1);
+      var paso = Math.max(1, Math.floor(buffer.length/200000));
+      var sI = 0, sD = 0, sID = 0, n = 0;
+      for(var i=0;i<buffer.length;i+=paso){
+        sI += izq[i]*izq[i]; sD += der[i]*der[i]; sID += izq[i]*der[i]; n++;
+      }
+      var rmsI = Math.sqrt(sI/n), rmsD = Math.sqrt(sD/n);
+      var corr = (rmsI > 0 && rmsD > 0) ? (sID/n)/(rmsI*rmsD) : 0;
+      var mayor = rmsI >= rmsD ? 0 : 1;
+      var menor = mayor === 0 ? rmsD : rmsI;
+      var mayorRms = mayor === 0 ? rmsI : rmsD;
+      if(mayorRms > 0 && (corr < 0.25 || menor < 0.4*mayorRms)){
+        var ctxTmp = contextoAudio();
+        fuenteBuffer = ctxTmp.createBuffer(1, buffer.length, buffer.sampleRate);
+        fuenteBuffer.copyToChannel(buffer.getChannelData(mayor), 0);
+        if(ctxTmp.close) ctxTmp.close();
+      }
+    }
     var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     var ctx = new Offline(1, Math.ceil(buffer.duration*16000), 16000);
     var fuente = ctx.createBufferSource();
-    fuente.buffer = buffer;
-    fuente.connect(ctx.destination);
+    fuente.buffer = fuenteBuffer;
+    var pasaAltos = ctx.createBiquadFilter();
+    pasaAltos.type = "highpass"; pasaAltos.frequency.value = 70; pasaAltos.Q.value = 0.7;
+    var compresor = ctx.createDynamicsCompressor();
+    compresor.threshold.value = -24; compresor.knee.value = 18;
+    compresor.ratio.value = 3; compresor.attack.value = 0.003; compresor.release.value = 0.25;
+    fuente.connect(pasaAltos); pasaAltos.connect(compresor); compresor.connect(ctx.destination);
     fuente.start();
     return ctx.startRendering().then(function(rendered){
-      return rendered.getChannelData(0);
+      var datos = rendered.getChannelData(0);
+      var suma = 0, absolutos = [];
+      for(var j=0;j<datos.length;j++){
+        suma += datos[j]*datos[j];
+        if(j % 16 === 0) absolutos.push(Math.abs(datos[j]));
+      }
+      absolutos.sort(function(a,b){ return a-b; });
+      /* Pico útil (percentil 99,9): un clic suelto no debe frenar la ganancia. */
+      var picoUtil = absolutos.length ? absolutos[Math.floor(absolutos.length*0.999)] : 0;
+      var rms = Math.sqrt(suma/Math.max(1, datos.length));
+      var ganancia = 1;
+      if(rms > 0.0005){
+        ganancia = Math.min(0.12/rms, 0.97/Math.max(picoUtil, 0.01), 14);
+        if(ganancia < 0.25) ganancia = 0.25;
+      }
+      var silencio = Math.round(16000*0.8);
+      var muestras = new Float32Array(datos.length + silencio);
+      for(var k=0;k<datos.length;k++){
+        var v = datos[k]*ganancia, av = Math.abs(v);
+        if(av > 0.95) v = (v > 0 ? 1 : -1) * (0.95 + 0.05*Math.tanh((av-0.95)/0.05));
+        muestras[k] = v;
+      }
+      return { muestras:muestras, gananciaDb:Math.round(20*Math.log10(ganancia)) };
     });
   }
   function segmentoDeResultado(res, desplazamiento){
@@ -798,46 +870,63 @@
 
     cargarModelo()
       .then(function(modelo){
-        progreso(1, "Preparando el audio…");
-        return remuestrear16k(estado.buffer).then(function(muestras){
+        progreso(1, "Preparando el audio (volumen y limpieza)…");
+        return prepararAudio(estado.buffer).then(function(prep){
+          var muestras = prep.muestras;
           reconocedor = new modelo.KaldiRecognizer(16000);
           reconocedor.setWords(true);
-          var totalTrozos = Math.ceil(muestras.length/16000);
+          var TROZO = 8000; /* medio segundo */
+          var totalTrozos = Math.ceil(muestras.length/TROZO);
           var enviados = 0, confirmados = 0, ultimoConfirmado = Date.now();
+          var finalRecibido = false;
           reconocedor.on("result", function(msg){
             var seg = segmentoDeResultado(msg.result, 0);
             if(seg){
               estado.segmentos.push(seg);
               renderSegmentos();
             }
+            if(estado.esperandoFinal) finalRecibido = true;
           });
           reconocedor.on("partialresult", function(msg){
             confirmados++;
             ultimoConfirmado = Date.now();
-            var pct = Math.min(99, Math.round(confirmados/totalTrozos*100));
+            var pct = Math.min(98, Math.round(confirmados/totalTrozos*100));
             var parcial = msg.result && msg.result.partial ? msg.result.partial : "";
-            progreso(pct, "Transcribiendo… " + fmt(Math.min(estado.duracion, confirmados)) + " de " + fmt(estado.duracion) +
+            progreso(pct, "Transcribiendo… " + fmt(Math.min(estado.duracion, confirmados/2)) + " de " + fmt(estado.duracion) +
               (parcial ? ' · <span class="parcial">' + escapar(parcial) + "…</span>" : ""));
           });
 
           function enviar(){
             if(estado.cancelar || enviados >= totalTrozos) return Promise.resolve();
-            /* No inundar el motor: máximo ~24 segundos en cola. */
-            if(enviados - confirmados > 24 && Date.now() - ultimoConfirmado < 3000){
-              return dormir(60).then(enviar);
+            /* No inundar el motor: máximo unos 8 segundos en cola. */
+            if(enviados - confirmados > 16 && Date.now() - ultimoConfirmado < 4000){
+              return dormir(50).then(enviar);
             }
-            var ini = enviados*16000;
-            var trozo = muestras.slice(ini, Math.min(muestras.length, ini+16000));
+            var ini = enviados*TROZO;
+            var trozo = muestras.slice(ini, Math.min(muestras.length, ini+TROZO));
             reconocedor.acceptWaveformFloat(trozo, 16000);
             enviados++;
-            if(enviados % 8 === 0) return dormir(10).then(enviar);
+            if(enviados % 16 === 0) return dormir(10).then(enviar);
             return enviar();
           }
           return enviar().then(function(){
-            if(!estado.cancelar){
-              reconocedor.retrieveFinalResult();
-              return dormir(1500);
-            }
+            if(estado.cancelar) return;
+            /* Esperar a que el motor acabe de verdad: antes se cortaba a
+               los 1,5 s y se perdía el final de la transcripción. */
+            progreso(99, "Terminando de transcribir el final del audio…");
+            estado.esperandoFinal = true;
+            reconocedor.retrieveFinalResult();
+            var limite = Date.now() + 90000;
+            return new Promise(function(resolver){
+              (function comprobar(){
+                if(finalRecibido || estado.cancelar || Date.now() > limite){
+                  estado.esperandoFinal = false;
+                  resolver();
+                } else {
+                  setTimeout(comprobar, 200);
+                }
+              })();
+            });
           });
         });
       })
@@ -879,8 +968,11 @@
     window.scrollTo({top:0, behavior:"smooth"});
   });
 
-  /* ---------- dictado en directo ---------- */
-  $("btnDictar").addEventListener("click", function(){
+  /* ---------- dictado en directo ----------
+     Si el dispositivo trae su propio reconocimiento de voz (en el iPhone,
+     el de Apple), se usa ese: entiende mucho mejor el castellano y pone la
+     puntuación. Si no está o falla, se dicta con el motor Vosk. */
+  function iniciarDictadoVosk(){
     if(estado.dictando) return;
     mostrarError("");
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
@@ -954,6 +1046,92 @@
         }
       })
       .then(function(){ $("btnDictar").disabled = false; });
+  }
+
+  function iniciarDictadoNativo(SR){
+    mostrarError("");
+    var rec = new SR();
+    rec.lang = {es:"es-ES", ca:"ca-ES", en:"en-GB"}[$("idioma").value] || "es-ES";
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    var segmentosDictado = [];
+    var parcialEl = $("dictadoParcial");
+    parcialEl.innerHTML = '<span class="tenue">Habla ahora; el texto irá apareciendo aquí.</span>';
+    var inicio = Date.now(), ultimoFin = 0;
+    function pintar(interino){
+      var fijo = segmentosDictado.map(function(x){ return x.text; }).join(" ");
+      parcialEl.innerHTML = escapar(fijo) +
+        (interino ? ' <span class="tenue">' + escapar(interino) + "</span>" : "");
+    }
+    rec.onresult = function(e){
+      var interino = "";
+      for(var i=e.resultIndex;i<e.results.length;i++){
+        var r = e.results[i];
+        var texto = r[0] && r[0].transcript ? r[0].transcript.trim() : "";
+        if(!texto) continue;
+        if(r.isFinal){
+          var ahora = (Date.now()-inicio)/1000;
+          segmentosDictado.push({
+            start: ultimoFin, end: Math.max(ahora, ultimoFin+0.5),
+            text: pulir(texto),
+            conf: (r[0].confidence != null && r[0].confidence > 0) ? r[0].confidence : null
+          });
+          ultimoFin = ahora;
+        } else {
+          interino += texto + " ";
+        }
+      }
+      pintar(interino.trim());
+    };
+    rec.onerror = function(e){
+      var d = estado.dictado;
+      if(d && d.parando) return;
+      if(e.error === "no-speech" || e.error === "aborted") return;
+      if(!segmentosDictado.length &&
+         (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture" || e.error === "network")){
+        /* El reconocimiento del dispositivo no está disponible aquí:
+           se pasa al motor propio sin que tengas que hacer nada. */
+        estado.dictando = false;
+        if(d){ clearInterval(d.temporizador); estado.dictado = null; }
+        $("dictadoCard").classList.add("oculto");
+        iniciarDictadoVosk();
+      }
+    };
+    rec.onend = function(){
+      var d = estado.dictado;
+      if(estado.dictando && d && d.nativo && !d.parando){
+        try{ rec.start(); }catch(err){}
+      }
+    };
+    $("dictadoTiempo").textContent = "00:00";
+    var temporizador = setInterval(function(){
+      $("dictadoTiempo").textContent = fmt((Date.now()-inicio)/1000);
+    }, 500);
+    estado.dictando = true;
+    estado.dictado = {
+      nativo:true, rec:rec, parando:false,
+      stream:null, actx:null, nodo:null, fuente:null, reconocedor:null,
+      segmentos:segmentosDictado, grabadora:null, trozos:[], temporizador:temporizador
+    };
+    $("dictadoEleccion").innerHTML = "";
+    $("dictadoCard").classList.remove("oculto");
+    $("dictadoCard").scrollIntoView({behavior:"smooth", block:"start"});
+    try{
+      rec.start();
+    }catch(err){
+      estado.dictando = false; estado.dictado = null;
+      clearInterval(temporizador);
+      $("dictadoCard").classList.add("oculto");
+      iniciarDictadoVosk();
+    }
+  }
+
+  $("btnDictar").addEventListener("click", function(){
+    if(estado.dictando) return;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(SR) iniciarDictadoNativo(SR);
+    else iniciarDictadoVosk();
   });
 
   function pararDictado(guardar){
@@ -962,10 +1140,10 @@
     estado.dictando = false;
     clearInterval(d.temporizador);
     var terminar = function(){
-      try{ d.fuente.disconnect(); d.nodo.disconnect(); }catch(e){}
-      d.stream.getTracks().forEach(function(t){ t.stop(); });
-      try{ d.reconocedor.remove(); }catch(e){}
-      if(d.actx.close) d.actx.close();
+      try{ if(d.fuente) d.fuente.disconnect(); if(d.nodo) d.nodo.disconnect(); }catch(e){}
+      if(d.stream) d.stream.getTracks().forEach(function(t){ t.stop(); });
+      try{ if(d.reconocedor) d.reconocedor.remove(); }catch(e){}
+      if(d.actx && d.actx.close) d.actx.close();
       estado.dictado = null;
       if(!guardar){
         $("dictadoCard").classList.add("oculto");
@@ -998,6 +1176,14 @@
               renderSegmentos(); regenerarTexto();
             });
           } else {
+            /* Dictado sin grabación: fuera el audio anterior, que ya no
+               corresponde a este texto. */
+            if(estado.archivo){
+              audio.pause(); audio.removeAttribute("src"); audio.load();
+              estado.archivo = null; estado.buffer = null; estado.duracion = 0;
+              estado.audioURL = null; estado.picos = [];
+              $("playerCard").classList.add("oculto");
+            }
             renderSegmentos(); regenerarTexto();
           }
           toast("Dictado listo: " + d.segmentos.length + " segmentos.");
@@ -1025,13 +1211,19 @@
         aplicar("sustituir");
       }
     };
+    if(d.nativo){
+      d.parando = true;
+      try{ if(guardar) d.rec.stop(); else d.rec.abort(); }catch(e){}
+      setTimeout(terminar, guardar ? 800 : 50);
+      return;
+    }
     if(guardar){
       try{ d.reconocedor.retrieveFinalResult(); }catch(e){}
       if(d.grabadora && d.grabadora.state !== "inactive"){
-        d.grabadora.onstop = function(){ setTimeout(terminar, 700); };
+        d.grabadora.onstop = function(){ setTimeout(terminar, 1400); };
         d.grabadora.stop();
       } else {
-        setTimeout(terminar, 900);
+        setTimeout(terminar, 1600);
       }
     } else {
       if(d.grabadora && d.grabadora.state !== "inactive") d.grabadora.stop();
@@ -1298,7 +1490,7 @@
         cuando.textContent = "▶ " + fmt(m.start);
         cuando.setAttribute("aria-label", "Escuchar el momento " + (i+1) + " desde " + fmt(m.start));
         cuando.addEventListener("click", function(){
-          if(estado.duracion && m.start <= estado.duracion){
+          if(estado.audioURL && estado.duracion && m.start <= estado.duracion){
             audio.currentTime = m.start;
             audio.play();
             window.scrollTo({top:0, behavior:"smooth"});
